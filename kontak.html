@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Peminjaman</title>
+  <link rel="stylesheet" href="latihan.css">
+</head>
+<body>
+  <div class="top-bar-sticky">
+    <div class="header">
+      <div class="logo">
+        <a href="https://www.instagram.com/smanegeri1binjai/"><img src="img/images-removebg-preview.png" alt="SMAN 1 Binjai"></a>
+      </div>
+      <div class="header-title">
+        <a href="https://www.instagram.com/smanegeri1binjai/">Perpustakan SMA Negeri 1 Kota Binjai</a>
+      </div>
+    </div>
+    <ul class="navi">
+      <li class="item"><a href="latihan.html">Beranda</a></li>
+      <li class="item"><a href="Buku.html">Buku</a></li>
+      <li class="item"><a href="kontak.html">Peminjaman</a></li>
+      <li class="item"><a href="account.html">Account</a></li>
+      <li class="item logout-nav-item">
+        <button type="button" class="btn-logout-nav" id="btnLogoutNav">Logout</button>
+      </li>
+    </ul>
+  </div>
+
+  <div class="form-container">
+    <h2>Formulir Peminjaman Buku</h2>
+    <form action="#" method="POST" autocomplete="off">
+      <div class="form-group">
+        <label for="nama">Nama Lengkap</label>
+        <input type="text" id="nama" name="nama" placeholder="Masukkan nama lengkap" required>
+      </div>
+
+      <div class="form-group">
+        <label for="judul">Judul Buku</label>
+        <input
+          type="text"
+          id="judul"
+          name="judul"
+          list="daftarBukuTersedia"
+          placeholder="Ketik judul atau pengarang buku"
+          aria-label="Ketik dan pilih judul buku yang tersedia"
+          required
+        >
+        <datalist id="daftarBukuTersedia"></datalist>
+        <div id="infoStatusBuku" style="margin-top: 8px; font-size: 0.9rem;"></div>
+      </div>
+
+      <div class="form-group">
+        <label for="tanggal">Tanggal Peminjaman</label>
+        <input type="date" id="tanggal" name="tanggal" required>
+      </div>
+
+      <button type="submit" id="btnSubmitPinjam" class="btn-submit">Kirim Peminjaman</button>
+      <p id="pesanTolakPinjam" style="margin-top: 10px; font-weight: 600; color: #b91c1c;"></p>
+    </form>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const KEY_RIWAYAT = "perpus_riwayat_peminjaman";
+      const KEY_KATALOG = "perpus_katalog_buku";
+
+      const user = JSON.parse(localStorage.getItem("perpus_user"));
+
+      if (!user) {
+        alert("Silakan login terlebih dahulu!");
+        window.location.href = "login.html";
+        return;
+      }
+
+      const katalogAwal = [
+        { judul: "Lumpu", pengarang: "Tere Liye", status: "Tersedia" },
+        { judul: "Bumi", pengarang: "Tere Liye", status: "Dipinjam" },
+        { judul: "Rindu", pengarang: "Tere Liye", status: "Tersedia" },
+        { judul: "Bulan", pengarang: "Tere Liye", status: "Tersedia" },
+        { judul: "Hujan", pengarang: "Tere Liye", status: "Dipinjam" }
+      ];
+
+      function ambilRiwayatSinkron() {
+        let riwayat = JSON.parse(localStorage.getItem(KEY_RIWAYAT) || "null");
+        if (!Array.isArray(riwayat)) {
+          const pinjamanLama = JSON.parse(localStorage.getItem("perpus_peminjaman") || "[]");
+          riwayat = pinjamanLama.map((item, idx) => {
+            const tglPinjam = item.tanggalPinjam || item.tanggalPeminjaman || "";
+            let tglKembali = item.tanggalKembali || item.tanggalPengembalian || "";
+            if (!tglKembali && tglPinjam) {
+              const d = new Date(tglPinjam);
+              d.setDate(d.getDate() + 7);
+              tglKembali = d.toISOString().split("T")[0];
+            }
+            const isKembali =
+              item.dikembalikan === true ||
+              (item.status || "").trim().toLowerCase() === "tersedia" ||
+              (item.status || "").trim().toLowerCase() === "dikembalikan";
+
+            return {
+              id: item.id || `pinjam-migrasi-${idx}-${Date.now()}`,
+              namaPeminjam: item.namaPeminjam || item.nama || user.nama || "-",
+              nim: item.nim || user.nim || "",
+              judul: item.judul || "-",
+              tanggalPeminjaman: tglPinjam,
+              tanggalPengembalian: tglKembali,
+              dikembalikan: isKembali
+            };
+          });
+          localStorage.setItem(KEY_RIWAYAT, JSON.stringify(riwayat));
+        }
+        return riwayat;
+      }
+
+      function ambilKatalogSinkron() {
+        let katalog = JSON.parse(localStorage.getItem(KEY_KATALOG));
+        if (!Array.isArray(katalog) || katalog.length === 0) {
+          katalog = katalogAwal.slice();
+        }
+
+        const riwayat = ambilRiwayatSinkron();
+
+        katalog = katalog.map((buku) => {
+          const judulLower = (buku.judul || "").trim().toLowerCase();
+          const adaPinjamanAktif = riwayat.some(
+            (pinjam) =>
+              !pinjam.dikembalikan &&
+              (pinjam.judul || "").trim().toLowerCase() === judulLower
+          );
+          if (adaPinjamanAktif) {
+            return Object.assign({}, buku, { status: "Dipinjam" });
+          }
+          return buku;
+        });
+
+        localStorage.setItem(KEY_KATALOG, JSON.stringify(katalog));
+        return katalog;
+      }
+
+      let katalogBuku = ambilKatalogSinkron();
+
+      const form = document.querySelector("form");
+      const inputNama = document.getElementById("nama");
+      const inputJudul = document.getElementById("judul");
+      const datalistBuku = document.getElementById("daftarBukuTersedia");
+      const inputTanggal = document.getElementById("tanggal");
+      const infoStatusBuku = document.getElementById("infoStatusBuku");
+      const pesanTolakPinjam = document.getElementById("pesanTolakPinjam");
+      const btnSubmit = document.getElementById("btnSubmitPinjam");
+
+      if (inputNama && user.nama) {
+        inputNama.value = user.nama;
+      }
+
+      function muatOpsiTersedia(kataKunci = "") {
+        katalogBuku = ambilKatalogSinkron();
+        const keyword = kataKunci.trim().toLowerCase();
+        datalistBuku.innerHTML = "";
+
+        const bukuTersediaCocok = katalogBuku.filter((buku) => {
+          const isTersedia = (buku.status || "Tersedia").trim().toLowerCase() === "tersedia";
+          if (!isTersedia) return false;
+
+          if (!keyword) return true;
+          const judulCocok = (buku.judul || "").toLowerCase().includes(keyword);
+          const pengarangCocok = (buku.pengarang || "").toLowerCase().includes(keyword);
+          return judulCocok || pengarangCocok;
+        });
+
+        bukuTersediaCocok.forEach((buku) => {
+          const option = document.createElement("option");
+          option.value = buku.judul;
+          option.label = buku.pengarang
+            ? `${buku.judul} — ${buku.pengarang} (Tersedia)`
+            : `${buku.judul} (Tersedia)`;
+          datalistBuku.appendChild(option);
+        });
+      }
+
+      function cekStatusPilihan() {
+        const nilaiKetik = inputJudul.value.trim();
+        pesanTolakPinjam.textContent = "";
+
+        if (!nilaiKetik) {
+          infoStatusBuku.innerHTML = "";
+          btnSubmit.disabled = false;
+          return;
+        }
+
+        const dataBuku = katalogBuku.find(
+          (b) => (b.judul || "").trim().toLowerCase() === nilaiKetik.toLowerCase()
+        );
+
+        if (!dataBuku) {
+          infoStatusBuku.innerHTML = "";
+          btnSubmit.disabled = false;
+          return;
+        }
+
+        const isTersedia = (dataBuku.status || "Tersedia").trim().toLowerCase() === "tersedia";
+        if (isTersedia) {
+          infoStatusBuku.innerHTML =
+            'Status: <span class="status-badge status-tersedia">Tersedia</span>';
+          btnSubmit.disabled = false;
+        } else {
+          infoStatusBuku.innerHTML =
+            'Status Badge: <span class="status-badge status-dipinjam">Dipinjam</span>';
+          pesanTolakPinjam.textContent =
+            "Buku ini sedang berstatus Dipinjam dan tidak bisa dipinjam. Pilih buku lain yang Tersedia.";
+          btnSubmit.disabled = true;
+        }
+      }
+
+      muatOpsiTersedia();
+
+      inputJudul.addEventListener("input", function () {
+        muatOpsiTersedia(inputJudul.value);
+        cekStatusPilihan();
+      });
+
+      inputJudul.addEventListener("change", cekStatusPilihan);
+
+      if (form) {
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+
+          const namaPeminjam = inputNama ? inputNama.value.trim() : (user.nama || "");
+          const judulBuku = inputJudul.value.trim();
+          const tglPinjam = inputTanggal.value;
+
+          if (!namaPeminjam || !judulBuku || !tglPinjam) {
+            alert("Harap isi nama lengkap, pilih judul buku yang Tersedia, dan lengkapi tanggal peminjaman!");
+            return;
+          }
+
+          katalogBuku = ambilKatalogSinkron();
+          const indeksBuku = katalogBuku.findIndex(
+            (b) => (b.judul || "").trim().toLowerCase() === judulBuku.toLowerCase()
+          );
+
+          if (indeksBuku === -1) {
+            pesanTolakPinjam.textContent =
+              "Judul buku tidak ditemukan di katalog. Ketik dan pilih buku yang berstatus Tersedia.";
+            return;
+          }
+
+          const statusTerkini = (katalogBuku[indeksBuku].status || "Tersedia").trim();
+          if (statusTerkini.toLowerCase() !== "tersedia") {
+            pesanTolakPinjam.textContent =
+              "Peminjaman ditolak! Hanya buku dengan status badge Tersedia yang bisa dipinjam.";
+            cekStatusPilihan();
+            return;
+          }
+
+          const dateObj = new Date(tglPinjam);
+          dateObj.setDate(dateObj.getDate() + 7);
+          const tglKembali = dateObj.toISOString().split("T")[0];
+
+          const riwayat = ambilRiwayatSinkron();
+          riwayat.push({
+            id: "pinjam-" + Date.now(),
+            namaPeminjam: namaPeminjam,
+            nim: user.nim || "",
+            judul: katalogBuku[indeksBuku].judul,
+            tanggalPeminjaman: tglPinjam,
+            tanggalPengembalian: tglKembali,
+            dikembalikan: false
+          });
+
+          localStorage.setItem(KEY_RIWAYAT, JSON.stringify(riwayat));
+
+          katalogBuku[indeksBuku].status = "Dipinjam";
+          localStorage.setItem(KEY_KATALOG, JSON.stringify(katalogBuku));
+
+          alert("Peminjaman berhasil dicatat! Batas pengembalian: " + tglKembali);
+          window.location.href = "account.html";
+        });
+      }
+    });
+  </script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const btnLogoutNav = document.getElementById("btnLogoutNav");
+      if (btnLogoutNav) {
+        btnLogoutNav.addEventListener("click", function () {
+          localStorage.removeItem("perpus_is_logged_in");
+          localStorage.removeItem("perpus_user");
+          localStorage.removeItem("perpus_last_login_at");
+          window.location.href = "index.html";
+        });
+      }
+    });
+  </script>
+</body>
+</html>

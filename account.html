@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Account</title>
+  <link rel="stylesheet" href="latihan.css">
+</head>
+<body>
+  <div class="top-bar-sticky">
+    <div class="header">
+      <div class="logo">
+        <a href="https://www.instagram.com/smanegeri1binjai/"><img src="img/images-removebg-preview.png" alt="SMAN 1 Binjai"></a>
+      </div>
+      <div class="header-title">
+        <a href="https://www.instagram.com/smanegeri1binjai/">Perpustakan SMA Negeri 1 Kota Binjai</a>
+      </div>
+    </div>
+    <ul class="navi">
+      <li class="item"><a href="latihan.html">Beranda</a></li>
+      <li class="item"><a href="Buku.html">Buku</a></li>
+      <li class="item"><a href="kontak.html">Peminjaman</a></li>
+      <li class="item"><a href="account.html">Account</a></li>
+      <li class="item logout-nav-item">
+        <button type="button" class="btn-logout-nav" id="btnLogoutNav">Logout</button>
+      </li>
+    </ul>
+  </div>
+
+  <main class="dashboard-wrapper">
+    <section class="profile-grid">
+      <div class="photo-column">
+        <label for="uploadFoto" class="avatar-ring" id="previewFoto">
+          <span>Foto</span>
+        </label>
+        <input type="file" id="uploadFoto" accept="image/*" hidden />
+        <div class="tombol-foto-grup">
+          <label for="uploadFoto" class="photo-action">Tambah/Ganti Foto</label>
+          <button type="button" id="btnHapusFoto" class="btn-hapus-foto">Hapus Foto</button>
+        </div>
+      </div>
+
+      <div class="identity-column">
+        <div class="info-box">
+          <span class="info-label">Nama Akun</span>
+          <strong class="info-value" id="akunNama">-</strong>
+        </div>
+
+        <div class="info-box">
+          <span class="info-label">NIM</span>
+          <strong class="info-value" id="akunNim">-</strong>
+        </div>
+
+        <div class="info-box">
+          <span class="info-label">Tanggal Lahir</span>
+          <strong class="info-value" id="akunTglLahir">-</strong>
+        </div>
+
+        <div class="info-box">
+          <span class="info-label">Email</span>
+          <strong class="info-value" id="akunEmail">-</strong>
+        </div>
+      </div>
+
+      <div class="book-count-column">
+        <div class="big-count-box">
+          <span class="count-title">Jumlah Buku Dipinjam</span>
+          <div class="count-number" id="jumlahBuku">0</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="table-section">
+      <div class="table-header-row" style="width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px;">
+        <h3 style="margin: 0;">Daftar Buku yang Dipinjam</h3>
+        <div class="search-controls" style="margin: 0 0 0 auto; display: flex; justify-content: flex-end;">
+          <div class="search-input-box" style="position: relative; display: inline-flex; align-items: center;">
+            <span
+              class="search-icon-logo"
+              aria-hidden="true"
+              style="position: absolute; left: 11px; pointer-events: none; display: inline-flex; align-items: center; justify-content: center; line-height: 1;"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16.5 6.5A7.2 7.2 0 1 0 17.5 14.2" />
+                <line x1="15.8" y1="15.8" x2="21" y2="21" stroke-width="2.8" />
+                <path d="M17.5 3C17.8 6.2 19.3 7.7 22.5 8C19.3 8.3 17.8 9.8 17.5 13C17.2 9.8 15.7 8.3 12.5 8C15.7 7.7 17.2 6.2 17.5 3Z" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <input
+              type="text"
+              id="searchRiwayatAccount"
+              placeholder="Cari nama peminjam atau judul buku..."
+              aria-label="Cari nama peminjam atau judul buku"
+              style="padding-left: 36px; box-sizing: border-box;"
+            />
+          </div>
+        </div>
+      </div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Nama Peminjam</th>
+              <th>Judul Buku</th>
+              <th>Tanggal Peminjaman</th>
+              <th>Tanggal Pengembalian</th>
+              <th>Denda</th>
+              <th style="text-align: center;">Kembalikan Buku</th>
+            </tr>
+          </thead>
+          <tbody id="tabelPeminjamanBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const DURASI_8_JAM = 8 * 60 * 60 * 1000;
+      const DENDA_PER_HARI = 1000;
+      const KEY_RIWAYAT = "perpus_riwayat_peminjaman";
+      const KEY_KATALOG = "perpus_katalog_buku";
+      const KEY_PINJAMAN_LAMA = "perpus_peminjaman";
+
+      function bacaJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (raw === null || raw === undefined) return fallback;
+          const parsed = JSON.parse(raw);
+          return parsed !== null && parsed !== undefined ? parsed : fallback;
+        } catch (err) {
+          return fallback;
+        }
+      }
+
+      function simpanJSON(key, value) {
+        localStorage.setItem(key, JSON.stringify(value));
+      }
+
+      function formatTanggal(tgl) {
+        if (!tgl) return "-";
+        const parts = String(tgl).split("-");
+        if (parts.length !== 3) return String(tgl);
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      }
+
+      function tambahHari(tglStr, jumlahHari) {
+        if (!tglStr) return "";
+        const parts = String(tglStr).split("-");
+        if (parts.length !== 3) return String(tglStr);
+        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        if (Number.isNaN(d.getTime())) return String(tglStr);
+        d.setDate(d.getDate() + jumlahHari);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+
+      function hitungDenda(tglKembaliStr, sudahDikembalikan) {
+        if (sudahDikembalikan || !tglKembaliStr) return 0;
+        const sekarang = new Date();
+        const hariIni = new Date(sekarang.getFullYear(), sekarang.getMonth(), sekarang.getDate());
+
+        const parts = String(tglKembaliStr).split("-");
+        if (parts.length !== 3) return 0;
+        const tenggat = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        if (Number.isNaN(tenggat.getTime())) return 0;
+
+        const selisihHari = Math.floor(
+          (hariIni.getTime() - tenggat.getTime()) / (1000 * 60 * 60 * 24)
+        );
+        return selisihHari > 0 ? selisihHari * DENDA_PER_HARI : 0;
+      }
+
+      function formatRupiah(nominal) {
+        return "Rp" + Number(nominal || 0).toLocaleString("id-ID");
+      }
+
+      function bersihkanSesiDanKeLogin(pesanAlert) {
+        localStorage.removeItem("perpus_is_logged_in");
+        localStorage.removeItem("perpus_user");
+        localStorage.removeItem("perpus_last_login_at");
+        if (pesanAlert) {
+          alert(pesanAlert);
+        }
+        window.location.href = "index.html";
+      }
+
+      function animasiAngka(el, target) {
+        if (!el) return;
+        const start = 0;
+        const duration = 500;
+        const startTime = performance.now();
+
+        function step(now) {
+          const progress = Math.min((now - startTime) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          el.textContent = String(Math.round(start + (target - start) * eased));
+          if (progress < 1) {
+            requestAnimationFrame(step);
+          }
+        }
+
+        requestAnimationFrame(step);
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        const daftarAkunRaw = bacaJSON("perpus_users", []);
+        const daftarAkun = Array.isArray(daftarAkunRaw) ? daftarAkunRaw : [];
+        const isLoggedIn = localStorage.getItem("perpus_is_logged_in") === "true";
+        const sesiUser = bacaJSON("perpus_user", null);
+        const lastLoginAt = Number(localStorage.getItem("perpus_last_login_at") || 0);
+
+        if (daftarAkun.length === 0) {
+          alert("Silakan lakukan Sign Up terlebih dahulu!");
+          window.location.href = "signup.html";
+          return;
+        }
+
+        if (!isLoggedIn || !sesiUser) {
+          alert("Silakan Login terlebih dahulu untuk mengakses dashboard akun.");
+          window.location.href = "login.html";
+          return;
+        }
+
+        if (lastLoginAt > 0 && Date.now() - lastLoginAt >= DURASI_8_JAM) {
+          bersihkanSesiDanKeLogin(
+            "Sesi login telah berakhir (8 jam tidak login). Silakan login kembali."
+          );
+          return;
+        }
+
+        const emailSesi = (sesiUser.email || "").trim().toLowerCase();
+        const akunMaster = daftarAkun.find(
+          (akun) => akun && (akun.email || "").trim().toLowerCase() === emailSesi
+        );
+        const sumberData = akunMaster || sesiUser || {};
+
+        const user = {
+          nama: sumberData.nama || sumberData.namaLengkap || "-",
+          nim: sumberData.nim || "-",
+          tglLahir: sumberData.tglLahir || sumberData.tanggalLahir || "",
+          email: sumberData.email || "-"
+        };
+
+        simpanJSON("perpus_user", user);
+
+        const elNama = document.getElementById("akunNama");
+        const elNim = document.getElementById("akunNim");
+        const elTglLahir = document.getElementById("akunTglLahir");
+        const elEmail = document.getElementById("akunEmail");
+
+        if (elNama) elNama.textContent = user.nama;
+        if (elNim) elNim.textContent = user.nim;
+        if (elTglLahir) elTglLahir.textContent = formatTanggal(user.tglLahir);
+        if (elEmail) elEmail.textContent = user.email;
+
+        const btnLogoutNav = document.getElementById("btnLogoutNav");
+        if (btnLogoutNav) {
+          btnLogoutNav.addEventListener("click", function () {
+            bersihkanSesiDanKeLogin("");
+          });
+        }
+
+        const fotoKey = "perpus_foto_" + (user.email || user.nim);
+        const previewFoto = document.getElementById("previewFoto");
+        const uploadFoto = document.getElementById("uploadFoto");
+        const btnHapusFoto = document.getElementById("btnHapusFoto");
+
+        function tampilkanFoto() {
+          if (!previewFoto) return;
+          const savedFoto = localStorage.getItem(fotoKey);
+          if (savedFoto) {
+            previewFoto.innerHTML = `<img src="${savedFoto}" alt="Foto Profil" />`;
+          } else {
+            previewFoto.innerHTML = `<span>Foto</span>`;
+          }
+        }
+
+        tampilkanFoto();
+
+        if (uploadFoto) {
+          uploadFoto.addEventListener("change", function (e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (evt) {
+              if (evt.target && evt.target.result) {
+                localStorage.setItem(fotoKey, evt.target.result);
+                tampilkanFoto();
+              }
+            };
+            reader.readAsDataURL(file);
+          });
+        }
+
+        if (btnHapusFoto) {
+          btnHapusFoto.addEventListener("click", function () {
+            localStorage.removeItem(fotoKey);
+            if (uploadFoto) uploadFoto.value = "";
+            tampilkanFoto();
+          });
+        }
+
+        function migrasiDataAwalJikaAda() {
+          let riwayat = bacaJSON(KEY_RIWAYAT, null);
+          if (!Array.isArray(riwayat)) {
+            const pinjamanLamaRaw = bacaJSON(KEY_PINJAMAN_LAMA, []);
+            const pinjamanLama = Array.isArray(pinjamanLamaRaw) ? pinjamanLamaRaw : [];
+
+            riwayat = pinjamanLama
+              .filter((item) => {
+                if (!item || typeof item !== "object") return false;
+                const statusLower = (item.status || "").trim().toLowerCase();
+                const isKembali =
+                  item.dikembalikan === true ||
+                  statusLower === "tersedia" ||
+                  statusLower === "dikembalikan";
+                return !isKembali;
+              })
+              .map((item, idx) => {
+                const tglPinjam = item.tanggalPinjam || item.tanggalPeminjaman || "";
+                const tglKembali =
+                  item.tanggalKembali || item.tanggalPengembalian || tambahHari(tglPinjam, 7);
+
+                return {
+                  id: item.id || `pinjam-migrasi-${idx}-${Date.now()}`,
+                  namaPeminjam: item.namaPeminjam || item.nama || user.nama,
+                  nim: item.nim || user.nim || "",
+                  judul: item.judul || "-",
+                  tanggalPeminjaman: tglPinjam,
+                  tanggalPengembalian: tglKembali,
+                  dikembalikan: false
+                };
+              });
+
+            simpanJSON(KEY_RIWAYAT, riwayat);
+          }
+          return riwayat;
+        }
+
+        function sinkronkanStatusBukuKatalog(judulBuku, daftarRiwayat) {
+          if (!judulBuku) return;
+          const judulTarget = judulBuku.trim().toLowerCase();
+          const riwayatArr = Array.isArray(daftarRiwayat) ? daftarRiwayat : [];
+
+          const masihDipinjam = riwayatArr.some(
+            (item) =>
+              item &&
+              !item.dikembalikan &&
+              (item.judul || "").trim().toLowerCase() === judulTarget
+          );
+          const statusBaru = masihDipinjam ? "Dipinjam" : "Tersedia";
+
+          let katalog = bacaJSON(KEY_KATALOG, []);
+          if (!Array.isArray(katalog)) katalog = [];
+
+          let ketemu = false;
+          katalog = katalog.map((buku) => {
+            if (buku && (buku.judul || "").trim().toLowerCase() === judulTarget) {
+              ketemu = true;
+              return Object.assign({}, buku, { status: statusBaru });
+            }
+            return buku;
+          });
+
+          if (!ketemu) {
+            katalog.push({ judul: judulBuku, status: statusBaru });
+          }
+
+          simpanJSON(KEY_KATALOG, katalog);
+        }
+
+        function filterTabelRiwayatAccount() {
+          const searchEl = document.getElementById("searchRiwayatAccount");
+          const tbody = document.getElementById("tabelPeminjamanBody");
+          if (!searchEl || !tbody) return;
+
+          const keyword = searchEl.value.trim().toLowerCase();
+          const barisData = Array.from(tbody.querySelectorAll("tr")).filter(
+            (tr) => tr.id !== "emptySearchAccountRow" && tr.querySelectorAll("td").length >= 3
+          );
+
+          let emptyRow = document.getElementById("emptySearchAccountRow");
+          if (!emptyRow) {
+            emptyRow = document.createElement("tr");
+            emptyRow.id = "emptySearchAccountRow";
+            emptyRow.style.display = "none";
+            emptyRow.innerHTML = `
+              <td colspan="7" style="text-align: center; padding: 22px; color: #64748b;">
+                Data nama peminjam atau judul buku tidak ditemukan.
+              </td>
+            `;
+            tbody.appendChild(emptyRow);
+          }
+
+          if (barisData.length === 0) {
+            emptyRow.style.display = "none";
+            return;
+          }
+
+          let cocokCount = 0;
+          barisData.forEach((tr) => {
+            const sel = tr.querySelectorAll("td");
+            const namaTeks = sel[1] ? sel[1].textContent.trim().toLowerCase() : "";
+            const judulTeks = sel[2] ? sel[2].textContent.trim().toLowerCase() : "";
+
+            const cocok =
+              keyword === "" ||
+              namaTeks.includes(keyword) ||
+              judulTeks.includes(keyword);
+
+            tr.style.display = cocok ? "" : "none";
+            if (cocok) {
+              cocokCount++;
+              if (sel[0]) {
+                sel[0].textContent = String(cocokCount);
+              }
+            }
+          });
+
+          emptyRow.style.display = cocokCount === 0 ? "" : "none";
+        }
+
+        function renderTabelPeminjaman() {
+          const semuaRiwayat = migrasiDataAwalJikaAda().filter(
+            (item) => item && !item.dikembalikan
+          );
+
+          const jumlahEl = document.getElementById("jumlahBuku");
+          animasiAngka(jumlahEl, semuaRiwayat.length);
+
+          const tbody = document.getElementById("tabelPeminjamanBody");
+          if (!tbody) return;
+          tbody.innerHTML = "";
+
+          if (semuaRiwayat.length === 0) {
+            tbody.innerHTML = `
+              <tr>
+                <td colspan="7" style="text-align: center; padding: 26px; color: #64748b;">
+                  Belum ada buku yang dipinjam. Silakan lakukan peminjaman pada menu <strong>Peminjaman</strong>.
+                </td>
+              </tr>
+            `;
+            return;
+          }
+
+          semuaRiwayat.forEach((item, index) => {
+            const tglPinjam = item.tanggalPeminjaman || item.tanggalPinjam || "";
+            const tglKembali =
+              item.tanggalPengembalian || item.tanggalKembali || tambahHari(tglPinjam, 7);
+            const namaPeminjam = item.namaPeminjam || item.nama || "-";
+            const nominalDenda = hitungDenda(tglKembali, false);
+
+            const tr = document.createElement("tr");
+            tr.style.opacity = "0";
+            tr.style.animation = `slideUpFade 0.45s ease-out ${index * 0.08}s forwards`;
+
+            const tdNo = document.createElement("td");
+            tdNo.textContent = String(index + 1);
+
+            const tdNama = document.createElement("td");
+            tdNama.textContent = namaPeminjam;
+
+            const tdJudul = document.createElement("td");
+            tdJudul.textContent = item.judul || "-";
+
+            const tdPinjam = document.createElement("td");
+            tdPinjam.textContent = formatTanggal(tglPinjam);
+
+            const tdKembali = document.createElement("td");
+            tdKembali.textContent = formatTanggal(tglKembali);
+
+            const tdDenda = document.createElement("td");
+            const badgeDenda = document.createElement("span");
+            badgeDenda.className = "denda-badge " + (nominalDenda > 0 ? "denda-ada" : "denda-aman");
+            badgeDenda.textContent = formatRupiah(nominalDenda);
+            tdDenda.appendChild(badgeDenda);
+
+            const tdKembalikan = document.createElement("td");
+            tdKembalikan.style.textAlign = "center";
+
+            const btnKembalikan = document.createElement("button");
+            btnKembalikan.type = "button";
+            btnKembalikan.className = "btn-kembalikan-buku";
+            btnKembalikan.textContent = "↩";
+            btnKembalikan.title = "Kembalikan Buku";
+            btnKembalikan.setAttribute("aria-label", "Kembalikan Buku");
+            btnKembalikan.style.display = "inline-flex";
+            btnKembalikan.style.alignItems = "center";
+            btnKembalikan.style.justifyContent = "center";
+            btnKembalikan.style.margin = "0 auto";
+            btnKembalikan.style.lineHeight = "1";
+            btnKembalikan.style.padding = "6px 12px";
+
+            btnKembalikan.addEventListener("click", function () {
+              const judulTarget = (item.judul || "").trim().toLowerCase();
+              const namaTarget = namaPeminjam.trim().toLowerCase();
+
+              const riwayatSaatIni = bacaJSON(KEY_RIWAYAT, []);
+              const riwayatTerbaru = (Array.isArray(riwayatSaatIni) ? riwayatSaatIni : []).filter(
+                (baris) => {
+                  if (!baris || typeof baris !== "object") return false;
+                  if (item.id && baris.id && baris.id === item.id) {
+                    return false;
+                  }
+                  const samaJudul = (baris.judul || "").trim().toLowerCase() === judulTarget;
+                  const samaNama =
+                    (baris.namaPeminjam || baris.nama || "").trim().toLowerCase() === namaTarget;
+                  const samaPinjam =
+                    (baris.tanggalPeminjaman || baris.tanggalPinjam || "") === tglPinjam;
+                  if (samaJudul && samaNama && samaPinjam && !baris.dikembalikan) {
+                    return false;
+                  }
+                  return true;
+                }
+              );
+
+              const pinjamanLamaSaatIni = bacaJSON(KEY_PINJAMAN_LAMA, []);
+              const pinjamanLamaTerbaru = (
+                Array.isArray(pinjamanLamaSaatIni) ? pinjamanLamaSaatIni : []
+              ).filter((baris) => {
+                if (!baris || typeof baris !== "object") return false;
+                const samaJudul = (baris.judul || "").trim().toLowerCase() === judulTarget;
+                const samaNama =
+                  (baris.namaPeminjam || baris.nama || "").trim().toLowerCase() === namaTarget;
+                return !(samaJudul && samaNama);
+              });
+
+              simpanJSON(KEY_PINJAMAN_LAMA, pinjamanLamaTerbaru);
+              simpanJSON(KEY_RIWAYAT, riwayatTerbaru);
+              sinkronkanStatusBukuKatalog(item.judul, riwayatTerbaru);
+              renderTabelPeminjaman();
+            });
+
+            tdKembalikan.appendChild(btnKembalikan);
+
+            tr.appendChild(tdNo);
+            tr.appendChild(tdNama);
+            tr.appendChild(tdJudul);
+            tr.appendChild(tdPinjam);
+            tr.appendChild(tdKembali);
+            tr.appendChild(tdDenda);
+            tr.appendChild(tdKembalikan);
+
+            tbody.appendChild(tr);
+          });
+
+          filterTabelRiwayatAccount();
+        }
+
+        const inputSearchAccount = document.getElementById("searchRiwayatAccount");
+        if (inputSearchAccount) {
+          inputSearchAccount.addEventListener("input", filterTabelRiwayatAccount);
+        }
+
+        window.addEventListener("storage", function (e) {
+          if (e.key === KEY_RIWAYAT || e.key === KEY_PINJAMAN_LAMA) {
+            renderTabelPeminjaman();
+          }
+        });
+
+        renderTabelPeminjaman();
+      });
+    })();
+  </script>
+</body>
+</html>

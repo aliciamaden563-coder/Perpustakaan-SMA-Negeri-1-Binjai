@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login - Perpustakaan SMA Negeri 1 Kota Binjai</title>
+  <link rel="stylesheet" href="login.css" />
+</head>
+<body>
+  <header class="banner-atas">
+    <a href="https://www.instagram.com/smanegeri1binjai/" target="_blank" rel="noopener">
+      <img src="img/images-removebg-preview.png" alt="SMAN 1 Binjai" />
+    </a>
+    <h1>Perpustakaan SMA Negeri 1 Kota Binjai</h1>
+  </header>
+
+  <main class="wadah-login">
+    <div class="bingkai-cahaya">
+      <div class="kartu-login">
+        <h2>Login</h2>
+
+        <form id="formLogin">
+          <div class="grup-input">
+            <label for="loginEmail">Email</label>
+            <input type="email" id="loginEmail" required placeholder="nama@email.com" />
+          </div>
+
+          <div class="grup-input">
+            <label for="loginPassword">Password</label>
+            <input type="password" id="loginPassword" required placeholder="Masukkan password" />
+          </div>
+
+          <div class="baris-opsi">
+            <label class="ingat-saya">
+              <input type="checkbox" id="remindMe" />
+              <span>Remind Me</span>
+            </label>
+            <a href="lupapw.html" class="link-lupa">Lupa Password?</a>
+          </div>
+
+          <button type="submit" class="tombol-login">Masuk ke Dashboard</button>
+          <p id="pesanLogin" class="pesan-error"></p>
+        </form>
+
+        <div class="footer-login">
+          Belum punya akun? <a href="signup.html">Sign Up sekarang</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="overlaySelamatDatang" class="overlay-selamat-datang" aria-live="polite">
+    <div class="motif-batik-overlay" aria-hidden="true"></div>
+
+    <div class="dekor-buku-container" aria-hidden="true">
+      <div class="buku-animasi buku-1">
+        <span class="punggung-buku"></span>
+        <span class="halaman-buku"></span>
+      </div>
+      <div class="buku-animasi buku-2">
+        <span class="punggung-buku"></span>
+        <span class="halaman-buku"></span>
+      </div>
+      <div class="buku-animasi buku-3">
+        <span class="punggung-buku"></span>
+        <span class="halaman-buku"></span>
+      </div>
+      <div class="buku-animasi buku-4">
+        <span class="punggung-buku"></span>
+        <span class="halaman-buku"></span>
+      </div>
+    </div>
+
+    <div class="konten-selamat-datang">
+      <div id="teksShimmerSelamat" class="teks-shimmer">Selamat Datang</div>
+      <p class="subteks-selamat">Mengalihkan ke halaman beranda...</p>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      function ambilDaftarAkun() {
+        try {
+          const raw = localStorage.getItem("perpus_users");
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+          if (parsed && typeof parsed === "object") return Object.values(parsed);
+          return [];
+        } catch (err) {
+          return [];
+        }
+      }
+
+      const remindData = JSON.parse(localStorage.getItem("perpus_remind_me") || "null");
+      const lastSignupEmail = localStorage.getItem("perpus_last_signup_email");
+
+      if (remindData && remindData.email) {
+        document.getElementById("loginEmail").value = remindData.email;
+        document.getElementById("loginPassword").value = remindData.password || "";
+        document.getElementById("remindMe").checked = true;
+      } else if (lastSignupEmail) {
+        document.getElementById("loginEmail").value = lastSignupEmail;
+      }
+
+      const formLogin = document.getElementById("formLogin");
+      const pesanLogin = document.getElementById("pesanLogin");
+      const overlaySelamat = document.getElementById("overlaySelamatDatang");
+      const teksShimmerSelamat = document.getElementById("teksShimmerSelamat");
+
+      function hiasHurufA(teks) {
+        return teks.replace(/[aA]/g, function (huruf) {
+          return '<span class="huruf-a-hias">' + huruf + "</span>";
+        });
+      }
+
+      function tampilkanSambutanBerhias(namaUser) {
+        const sapaanBerhias = hiasHurufA("Selamat Datang, ");
+        const namaAman = (namaUser || "Pengunjung")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+        const namaBerhiasA = hiasHurufA(namaAman);
+
+        teksShimmerSelamat.innerHTML =
+          sapaanBerhias +
+          '<span class="nama-pengunjung-hias">' +
+          namaBerhiasA +
+          '<span class="kilau-nama" aria-hidden="true">✦</span>' +
+          "</span>";
+      }
+
+      formLogin.addEventListener("submit", function (e) {
+        e.preventDefault();
+
+        const daftarAkun = ambilDaftarAkun();
+        const emailInput = document.getElementById("loginEmail").value.trim().toLowerCase();
+        const passwordInput = document.getElementById("loginPassword").value;
+        const ingatCentang = document.getElementById("remindMe").checked;
+
+        const akunEmailAda = daftarAkun.find(function (akun) {
+          if (!akun || typeof akun !== "object") return false;
+          const emailAkun = (akun.email || akun.Email || "").toString().trim().toLowerCase();
+          return emailAkun === emailInput;
+        });
+
+        if (!akunEmailAda) {
+          alert("Email belum terdaftar! Silakan Sign Up terlebih dahulu.");
+          window.location.href = "signup.html";
+          return;
+        }
+
+        const sandiAkun = akunEmailAda.password ?? akunEmailAda.Password ?? "";
+        if (sandiAkun !== passwordInput) {
+          pesanLogin.innerHTML =
+            'Password tidak sesuai dengan email ini! Satu email hanya satu sandi. Silakan <a href="signup.html" style="color:#dc143c;font-weight:700;">Sign Up</a> atau cek <a href="lupapw.html" style="color:#dc143c;font-weight:700;">Lupa Password</a>.';
+          return;
+        }
+
+        if (ingatCentang) {
+          localStorage.setItem(
+            "perpus_remind_me",
+            JSON.stringify({ email: emailInput, password: passwordInput })
+          );
+        } else {
+          localStorage.removeItem("perpus_remind_me");
+        }
+
+        const dataSesiLengkap = {
+          nama: akunEmailAda.nama || akunEmailAda.namaLengkap || "-",
+          nim: akunEmailAda.nim || "-",
+          tglLahir: akunEmailAda.tglLahir || akunEmailAda.tanggalLahir || "",
+          email: (akunEmailAda.email || akunEmailAda.Email || emailInput).toString().trim()
+        };
+
+        localStorage.setItem("perpus_user", JSON.stringify(dataSesiLengkap));
+        localStorage.setItem("perpus_is_logged_in", "true");
+        localStorage.setItem("perpus_last_login_at", String(Date.now()));
+
+        pesanLogin.textContent = "";
+        tampilkanSambutanBerhias(dataSesiLengkap.nama);
+        overlaySelamat.classList.add("aktif");
+
+        setTimeout(function () {
+          window.location.href = "latihan.html";
+        }, 1900);
+      });
+    });
+  </script>
+</body>
+</html>

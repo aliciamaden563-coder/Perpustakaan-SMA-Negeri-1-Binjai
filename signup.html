@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign Up - Perpustakaan SMA Negeri 1 Kota Binjai</title>
+  <link rel="stylesheet" href="signup.css" />
+</head>
+<body>
+  <header class="banner-atas">
+    <a href="https://www.instagram.com/smanegeri1binjai/" target="_blank" rel="noopener">
+      <img src="img/images-removebg-preview.png" alt="SMAN 1 Binjai" />
+    </a>
+    <h1>Perpustakaan SMA Negeri 1 Kota Binjai</h1>
+  </header>
+
+  <main class="wadah-form">
+    <div class="kartu-auth">
+      <h2>Sign Up Anggota Baru</h2>
+      <p class="subjudul-auth">Lengkapi data pendaftaran terlebih dahulu sebelum masuk ke halaman login.</p>
+
+      <form id="formSignUp">
+        <div class="grup-input">
+          <label for="daftarNama">Nama Lengkap</label>
+          <input type="text" id="daftarNama" required />
+        </div>
+
+        <div class="grup-input">
+          <label for="daftarNim">NIM</label>
+          <input type="text" id="daftarNim" required />
+        </div>
+
+        <div class="grup-input">
+          <label for="daftarTglLahir">Tanggal Lahir</label>
+          <input type="date" id="daftarTglLahir" required />
+        </div>
+
+        <div class="grup-input">
+          <label for="daftarEmail">Email</label>
+          <input type="email" id="daftarEmail" required />
+          <p
+            id="pesanErrorEmail"
+            aria-live="polite"
+            style="margin-top: 6px; margin-bottom: 0; font-size: 0.875rem; color: #b91c1c; font-weight: 600;"
+          ></p>
+        </div>
+
+        <div class="grup-input">
+          <label for="daftarPassword">Password</label>
+          <input type="password" id="daftarPassword" required minlength="6" />
+          <p
+            id="pesanErrorPassword"
+            aria-live="polite"
+            style="margin-top: 6px; margin-bottom: 0; font-size: 0.875rem; color: #b91c1c; font-weight: 600;"
+          ></p>
+        </div>
+
+        <button type="submit" class="tombol-utama">Daftar & Lanjut ke Login</button>
+        <p id="pesanSignUp" class="pesan-info"></p>
+      </form>
+
+      <div class="tautan-bawah">
+        Sudah punya akun? <a href="index.html">Masuk di sini</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const formSignUp = document.getElementById("formSignUp");
+      const inputEmail = document.getElementById("daftarEmail");
+      const inputPassword = document.getElementById("daftarPassword");
+      const pesanErrorEmail = document.getElementById("pesanErrorEmail");
+      const pesanErrorPassword = document.getElementById("pesanErrorPassword");
+      const pesanSignUp = document.getElementById("pesanSignUp");
+
+      const koreksiDomainUmum = {
+        "gmai.com": "gmail.com",
+        "gmial.com": "gmail.com",
+        "gamil.com": "gmail.com",
+        "gnail.com": "gmail.com",
+        "gmaill.com": "gmail.com",
+        "gmail.co": "gmail.com",
+        "gmail.con": "gmail.com",
+        "yaho.com": "yahoo.com",
+        "yahoo.co": "yahoo.com",
+        "hotmal.com": "hotmail.com",
+        "outlok.com": "outlook.com"
+      };
+
+      function ambilDaftarAkun() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem("perpus_users") || "[]");
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+          return [];
+        }
+      }
+
+      function periksaValiditasEmail(email) {
+        const nilai = (email || "").trim().toLowerCase();
+        if (!nilai) {
+          return { valid: false, pesan: "" };
+        }
+
+        if (!nilai.includes("@")) {
+          return {
+            valid: false,
+            pesan: "Format email salah: tanda '@' belum ada."
+          };
+        }
+
+        const bagian = nilai.split("@");
+        if (bagian.length !== 2 || !bagian[0] || !bagian[1]) {
+          return {
+            valid: false,
+            pesan: "Format email tidak lengkap."
+          };
+        }
+
+        const domain = bagian[1];
+        if (koreksiDomainUmum[domain]) {
+          return {
+            valid: false,
+            pesan: `Penulisan domain '${domain}' tidak sesuai. Maksud Anda '@${koreksiDomainUmum[domain]}'?`
+          };
+        }
+
+        const polaUmum = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i;
+        if (!polaUmum.test(nilai) || nilai.includes("..")) {
+          return {
+            valid: false,
+            pesan: "Format email tidak sesuai."
+          };
+        }
+
+        return { valid: true, pesan: "" };
+      }
+
+      function periksaValiditasPassword(password) {
+        const nilai = password || "";
+        if (!nilai) {
+          return { valid: false, pesan: "" };
+        }
+
+        if (nilai.length < 6) {
+          return {
+            valid: false,
+            pesan: "Password minimal 6 karakter."
+          };
+        }
+
+        if (!/\d/.test(nilai)) {
+          return {
+            valid: false,
+            pesan: "Password harus mengandung minimal satu angka."
+          };
+        }
+
+        const daftarAkun = ambilDaftarAkun();
+        const passwordSudahDipakai = daftarAkun.some(
+          (akun) => akun && (akun.password ?? akun.Password ?? "") === nilai
+        );
+
+        if (passwordSudahDipakai) {
+          return {
+            valid: false,
+            pesan: "Password sudah digunakan oleh akun lain yang terdaftar. Gunakan password yang berbeda."
+          };
+        }
+
+        return { valid: true, pesan: "" };
+      }
+
+      function perbaruiKeteranganEmail(tampilkanJikaKosong = false) {
+        const emailCek = inputEmail.value.trim().toLowerCase();
+        pesanSignUp.textContent = "";
+
+        if (!emailCek) {
+          pesanErrorEmail.textContent = tampilkanJikaKosong ? "Email wajib diisi." : "";
+          return false;
+        }
+
+        const hasilCek = periksaValiditasEmail(emailCek);
+        if (!hasilCek.valid) {
+          pesanErrorEmail.textContent = hasilCek.pesan;
+          return false;
+        }
+
+        pesanErrorEmail.textContent = "";
+
+        const daftarAkun = ambilDaftarAkun();
+        const sudahDipakai = daftarAkun.some(
+          (akun) => (akun.email || "").trim().toLowerCase() === emailCek
+        );
+
+        if (sudahDipakai) {
+          pesanSignUp.innerHTML =
+            'Email <strong>' + emailCek + '</strong> sudah terdaftar dan tidak bisa didaftarkan ulang. Silakan <a href="index.html" style="color:#dc143c;font-weight:700;">Login</a>.';
+        }
+
+        return true;
+      }
+
+      function perbaruiKeteranganPassword(tampilkanJikaKosong = false) {
+        const passwordCek = inputPassword.value;
+        pesanSignUp.textContent = "";
+
+        if (!passwordCek) {
+          pesanErrorPassword.textContent = tampilkanJikaKosong ? "Password wajib diisi." : "";
+          return false;
+        }
+
+        const hasilCek = periksaValiditasPassword(passwordCek);
+        if (!hasilCek.valid) {
+          pesanErrorPassword.textContent = hasilCek.pesan;
+          return false;
+        }
+
+        pesanErrorPassword.textContent = "";
+        return true;
+      }
+
+      inputEmail.addEventListener("input", function () {
+        perbaruiKeteranganEmail(false);
+      });
+
+      inputEmail.addEventListener("blur", function () {
+        perbaruiKeteranganEmail(false);
+      });
+
+      inputPassword.addEventListener("input", function () {
+        perbaruiKeteranganPassword(false);
+      });
+
+      inputPassword.addEventListener("blur", function () {
+        perbaruiKeteranganPassword(false);
+      });
+
+      formSignUp.addEventListener("submit", function (e) {
+        e.preventDefault();
+
+        const nama = document.getElementById("daftarNama").value.trim();
+        const nim = document.getElementById("daftarNim").value.trim();
+        const tglLahir = document.getElementById("daftarTglLahir").value;
+        const email = inputEmail.value.trim().toLowerCase();
+        const password = inputPassword.value;
+
+        const formatEmailSah = perbaruiKeteranganEmail(true);
+        const formatPasswordSah = perbaruiKeteranganPassword(true);
+
+        if (!formatEmailSah) {
+          inputEmail.focus();
+          return;
+        }
+
+        if (!formatPasswordSah) {
+          inputPassword.focus();
+          return;
+        }
+
+        const daftarAkun = ambilDaftarAkun();
+
+        const emailSudahAda = daftarAkun.some(
+          (akun) => (akun.email || "").trim().toLowerCase() === email
+        );
+
+        if (emailSudahAda) {
+          pesanSignUp.innerHTML =
+            'Pendaftaran ditolak! Email <strong>' + email + '</strong> sudah pernah terdaftar. Satu email hanya bisa digunakan satu kali. Silakan <a href="index.html" style="color:#dc143c;font-weight:700;">Login di sini</a>.';
+          inputEmail.focus();
+          return;
+        }
+
+        const passwordSudahAda = daftarAkun.some(
+          (akun) => (akun.password ?? akun.Password ?? "") === password
+        );
+
+        if (passwordSudahAda) {
+          pesanErrorPassword.textContent =
+            "Password sudah digunakan oleh akun lain yang terdaftar. Gunakan password yang berbeda.";
+          inputPassword.focus();
+          return;
+        }
+
+        const akunBaru = {
+          nama: nama,
+          nim: nim,
+          tglLahir: tglLahir,
+          email: email,
+          password: password
+        };
+
+        daftarAkun.push(akunBaru);
+        localStorage.setItem("perpus_users", JSON.stringify(daftarAkun));
+        localStorage.setItem("perpus_last_signup_email", email);
+
+        alert("Pendaftaran berhasil! Silakan login menggunakan email dan password Anda.");
+        window.location.href = "index.html";
+      });
+    });
+  </script>
+</body>
+</html>

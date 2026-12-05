@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lupa Password - Perpustakaan SMA Negeri 1 Kota Binjai</title>
+  <link rel="stylesheet" href="lupapw.css" />
+</head>
+<body>
+  <header class="banner-atas">
+    <a href="https://www.instagram.com/smanegeri1binjai/" target="_blank" rel="noopener">
+      <img src="img/images-removebg-preview.png" alt="SMAN 1 Binjai" />
+    </a>
+    <h1>Perpustakaan SMA Negeri 1 Kota Binjai</h1>
+  </header>
+
+  <main class="wadah-lupa">
+    <div class="kartu-lupa">
+      <h2>Lupa Password</h2>
+      <p class="subjudul-lupa">Masukkan email terdaftar untuk menerima kode OTP dan mengganti password lama.</p>
+
+      <!-- Tahap 1: Masukkan Email & Kirim OTP -->
+      <div id="tahapEmail" class="blok-tahap aktif">
+        <div class="grup-input">
+          <label for="lupaEmail">Email Terdaftar</label>
+          <input type="email" id="lupaEmail" required placeholder="nama@email.com" />
+        </div>
+        <button type="button" id="btnKirimOtp" class="tombol-aksi">Kirim Kode OTP</button>
+      </div>
+
+      <!-- Tahap 2: Verifikasi OTP -->
+      <div id="tahapOtp" class="blok-tahap">
+        <div id="infoOtpSimulasi" class="kotak-otp"></div>
+        <div class="grup-input">
+          <label for="inputOtp">Kode OTP (6 Digit)</label>
+          <input type="text" id="inputOtp" maxlength="6" placeholder="Masukkan kode OTP" />
+        </div>
+        <button type="button" id="btnVerifikasiOtp" class="tombol-aksi">Verifikasi OTP</button>
+      </div>
+
+      <!-- Tahap 3: Ganti Password Baru -->
+      <div id="tahapGantiPassword" class="blok-tahap">
+        <div class="grup-input">
+          <label for="passwordBaru">Password Baru</label>
+          <input type="password" id="passwordBaru" minlength="4" placeholder="Masukkan password baru" />
+        </div>
+        <div class="grup-input">
+          <label for="konfirmasiPasswordBaru">Konfirmasi Password Baru</label>
+          <input type="password" id="konfirmasiPasswordBaru" minlength="4" placeholder="Ulangi password baru" />
+        </div>
+        <button type="button" id="btnSimpanPassword" class="tombol-aksi">Simpan Password Baru</button>
+      </div>
+
+      <p id="pesanLupa" class="pesan-status"></p>
+
+      <div class="kembali-login">
+        <a href="index.html">Kembali ke Halaman Login</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      let emailTarget = "";
+      let kodeOtpAktif = "";
+
+      const tahapEmail = document.getElementById("tahapEmail");
+      const tahapOtp = document.getElementById("tahapOtp");
+      const tahapGantiPassword = document.getElementById("tahapGantiPassword");
+      const infoOtpSimulasi = document.getElementById("infoOtpSimulasi");
+      const pesanLupa = document.getElementById("pesanLupa");
+
+      document.getElementById("btnKirimOtp").addEventListener("click", function () {
+        const emailInput = document.getElementById("lupaEmail").value.trim().toLowerCase();
+        const daftarAkun = JSON.parse(localStorage.getItem("perpus_users")) || [];
+
+        const akunAda = daftarAkun.some((akun) => akun.email.toLowerCase() === emailInput);
+        if (!emailInput || !akunAda) {
+          pesanLupa.textContent = "Email tidak ditemukan dalam data Sign Up.";
+          return;
+        }
+
+        emailTarget = emailInput;
+        kodeOtpAktif = String(Math.floor(100000 + Math.random() * 900000));
+
+        pesanLupa.style.color = "#15803d";
+        pesanLupa.textContent = "Kode OTP telah dikirim ke " + emailTarget + ".";
+        infoOtpSimulasi.innerHTML = "Simulasi Kode OTP Anda: <strong>" + kodeOtpAktif + "</strong>";
+
+        tahapEmail.classList.remove("aktif");
+        tahapOtp.classList.add("aktif");
+      });
+
+      document.getElementById("btnVerifikasiOtp").addEventListener("click", function () {
+        const otpInput = document.getElementById("inputOtp").value.trim();
+
+        if (otpInput !== kodeOtpAktif) {
+          pesanLupa.style.color = "#b91c1c";
+          pesanLupa.textContent = "Kode OTP salah! Silakan periksa kembali.";
+          return;
+        }
+
+        pesanLupa.style.color = "#15803d";
+        pesanLupa.textContent = "Kode OTP valid! Silakan masukkan password baru.";
+
+        tahapOtp.classList.remove("aktif");
+        tahapGantiPassword.classList.add("aktif");
+      });
+
+      document.getElementById("btnSimpanPassword").addEventListener("click", function () {
+        const passBaru = document.getElementById("passwordBaru").value;
+        const konfirmPass = document.getElementById("konfirmasiPasswordBaru").value;
+
+        if (!passBaru || passBaru.length < 4) {
+          pesanLupa.style.color = "#b91c1c";
+          pesanLupa.textContent = "Password baru minimal 4 karakter.";
+          return;
+        }
+
+        if (passBaru !== konfirmPass) {
+          pesanLupa.style.color = "#b91c1c";
+          pesanLupa.textContent = "Konfirmasi password baru tidak sama.";
+          return;
+        }
+
+        const daftarAkun = JSON.parse(localStorage.getItem("perpus_users")) || [];
+        const akunDiperbarui = daftarAkun.map((akun) => {
+          if (akun.email.toLowerCase() === emailTarget) {
+            return { ...akun, password: passBaru };
+          }
+          return akun;
+        });
+
+        localStorage.setItem("perpus_users", JSON.stringify(akunDiperbarui));
+
+        // Jika data Remind Me memakai email tersebut, perbarui juga sandinya
+        const remindData = JSON.parse(localStorage.getItem("perpus_remind_me"));
+        if (remindData && remindData.email.toLowerCase() === emailTarget) {
+          localStorage.setItem(
+            "perpus_remind_me",
+            JSON.stringify({ email: remindData.email, password: passBaru })
+          );
+        }
+
+        alert("Password lama berhasil diganti! Silakan login dengan password baru.");
+        window.location.href = "../login/login.html";
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Perpustakaan SMA Negeri 1 Binjai</title>
+  <link rel="stylesheet" href="latihan.css">
+</head>
+<body>
+  <div class="top-bar-sticky">
+    <div class="header">
+      <div class="logo">
+        <a href="https://www.instagram.com/smanegeri1binjai/"><img src="img/images-removebg-preview.png" alt="SMAN 1 Binjai"></a>
+      </div>
+      <div class="header-title">
+        <a href="https://www.instagram.com/smanegeri1binjai/">Perpustakan SMA Negeri 1 Kota Binjai</a>
+      </div>
+    </div>
+    <ul class="navi">
+      <li class="item"><a href="latihan.html">Beranda</a></li>
+      <li class="item"><a href="Buku.html">Buku</a></li>
+      <li class="item"><a href="kontak.html">Peminjaman</a></li>
+      <li class="item"><a href="account.html">Account</a></li>
+      <li class="item logout-nav-item">
+        <button type="button" class="btn-logout-nav" id="btnLogoutNav">Logout</button>
+      </li>
+    </ul>
+  </div>
+
+  <main class="beranda-wrap">
+    <div class="buku-pelengkap-wrap" id="areaBuku3d">
+      <div class="buku-terbuka-3d" id="bukuTerbuka3d" aria-label="Buku">
+        <svg class="svg-buku-utama" viewBox="0 0 180 115" fill="none" aria-hidden="true">
+          <!-- Lapisan tebal bagian bawah & tepi buku -->
+          <path d="M16 86 C48 80 74 84 90 96 C106 84 132 80 164 86 L160 94 C130 89 106 93 90 104 C74 93 50 89 20 94 Z" fill="#3b0712" />
+          <path d="M22 76 C50 70 74 75 90 88 C106 75 130 70 158 76" stroke="#3b0712" stroke-width="3.2" stroke-linecap="round" />
+          <path d="M28 66 C52 61 74 66 90 79 C106 66 128 61 152 66" stroke="#d97706" stroke-width="2.4" stroke-linecap="round" />
+
+          <!-- Halaman kiri & kanan utama -->
+          <path d="M90 88 C72 72 44 68 18 76 L24 22 C50 15 74 20 90 36 Z" fill="#fffbeb" stroke="#3b0712" stroke-width="4.2" stroke-linejoin="round" />
+          <path d="M90 88 C108 72 136 68 162 76 L156 22 C130 15 106 20 90 36 Z" fill="#fffbeb" stroke="#3b0712" stroke-width="4.2" stroke-linejoin="round" />
+
+          <!-- Garis punggung tengah buku -->
+          <path d="M90 36 L90 98" stroke="#3b0712" stroke-width="3.6" stroke-linecap="round" />
+        </svg>
+
+        <div class="lembar-flip-3d" id="lembarFlip3d" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <section class="hero-box">
+      <h2>Selamat Datang di Perpustakaan SMAN 1 Kota Binjai</h2>
+      <p>
+        Temukan beragam koleksi buku fiksi dan referensi pelajaran, cek ketersediaan koleksi,
+        serta ajukan peminjaman buku secara praktis melalui layanan digital perpustakaan.
+      </p>
+    </section>
+
+    <section class="grid-menu">
+      <div class="info-card">
+        <h3>Katalog &amp; Daftar Buku</h3>
+        <p>Lihat daftar judul, pengarang, cover, serta status ketersediaan buku sebelum meminjam.</p>
+        <a href="Buku.html" class="btn-link">Buka Daftar Buku</a>
+      </div>
+
+      <div class="info-card">
+        <h3>Formulir Peminjaman</h3>
+        <p>Isi nama lengkap, judul buku, dan tanggal peminjaman untuk mencatat pengajuan pinjam.</p>
+        <a href="kontak.html" class="btn-link">Isi Formulir</a>
+      </div>
+    </section>
+
+    <section class="info-card">
+      <h3>Informasi Singkat Perpustakaan</h3>
+      <p>
+        <strong>Jam Layanan:</strong> Senin–Jumat, 07.30–15.00 WIB &nbsp;|&nbsp;
+        <strong>Ketentuan:</strong> Pastikan judul buku sesuai dengan status <em>Tersedia</em>.
+      </p>
+    </section>
+  </main>
+
+  <div class="audio-card">
+    <audio src="mp3/jonasblakewood-peaceful-calm-619510.mp3" controls loop class="musik"></audio>
+  </div>
+  <audio id="musik-latar" loop>
+    <source src="mp3/jonasblakewood-peaceful-calm-619510.mp3" type="audio/mpeg">
+  </audio>
+
+  <!-- 2. Tombol Logo Sound -->
+  <div class="kontrol-audio">
+    <span class="label-status" id="teks-status">Musik: Mati</span>
+    <button type="button" class="tombol-sound" id="tombol-sound" title="Nyalakan / Matikan Musik">
+      🔇
+    </button>
+  </div>
+
+  <!-- 3. JavaScript untuk Mengatur Klik -->
+  <script>
+    const audio = document.getElementById("musik-latar");
+    const tombol = document.getElementById("tombol-sound");
+    const teksStatus = document.getElementById("teks-status");
+
+    tombol.addEventListener("click", function () {
+      if (audio.paused) {
+        audio.play();
+        tombol.textContent = "🔊";
+        tombol.classList.add("nyala");
+        teksStatus.textContent = "Musik: Nyala";
+      } else {
+        audio.pause();
+        tombol.textContent = "🔇";
+        tombol.classList.remove("nyala");
+        teksStatus.textContent = "Musik: Mati";
+      }
+    });
+  </script>
+
+  <script>
+    (function jalankanBukuBintang() {
+      var wrap = document.getElementById("areaBuku3d");
+      var buku = document.getElementById("bukuTerbuka3d");
+      var lembar = document.getElementById("lembarFlip3d");
+      if (!wrap || !buku) return;
+
+      var bentukBintang = ["✦", "✧", "★"];
+      var timerOtomatis = null;
+
+      wrap.addEventListener("mousemove", function (e) {
+        var rect = wrap.getBoundingClientRect();
+        var x = (e.clientX - rect.left) / rect.width - 0.5;
+        var y = (e.clientY - rect.top) / rect.height - 0.5;
+        buku.style.transform =
+          "rotateY(" + (x * 16).toFixed(1) + "deg) rotateX(" + (-y * 12).toFixed(1) + "deg)";
+      });
+
+      wrap.addEventListener("mouseleave", function () {
+        buku.style.transform = "";
+      });
+
+      function semburkanBintang(total) {
+        for (var i = 0; i < total; i++) {
+          var el = document.createElement("span");
+          el.className = "bintang-buku";
+          el.textContent = bentukBintang[i % bentukBintang.length];
+
+          var tx = ((Math.random() - 0.5) * 100).toFixed(0) + "px";
+          var ty = (-22 - Math.random() * 52).toFixed(0) + "px";
+          var ukuran = (0.72 + Math.random() * 0.45).toFixed(2) + "rem";
+
+          el.style.setProperty("--tx", tx);
+          el.style.setProperty("--ty", ty);
+          el.style.fontSize = ukuran;
+
+          buku.appendChild(el);
+
+          setTimeout(
+            (function (node) {
+              return function () {
+                if (node.parentNode) node.parentNode.removeChild(node);
+              };
+            })(el),
+            900
+          );
+        }
+      }
+
+      function picuBukaHalaman(dariKlik) {
+        if (lembar) {
+          lembar.classList.remove("aktif-balik");
+          void lembar.offsetWidth;
+          lembar.classList.add("aktif-balik");
+        }
+
+        buku.classList.add("terbuka");
+        if (dariKlik) {
+          buku.classList.add("diklik");
+          semburkanBintang(8);
+        } else {
+          semburkanBintang(2);
+        }
+
+        setTimeout(function () {
+          buku.classList.remove("terbuka");
+          if (dariKlik) {
+            buku.classList.remove("diklik");
+          }
+        }, 540);
+      }
+
+      function mulaiLoopTanpaBatas() {
+        clearInterval(timerOtomatis);
+        timerOtomatis = setInterval(function () {
+          picuBukaHalaman(false);
+        }, 1800);
+      }
+
+      buku.addEventListener("click", function () {
+        picuBukaHalaman(true);
+        mulaiLoopTanpaBatas();
+      });
+
+      mulaiLoopTanpaBatas();
+    })();
+  </script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const btnLogoutNav = document.getElementById("btnLogoutNav");
+      if (btnLogoutNav) {
+        btnLogoutNav.addEventListener("click", function () {
+          localStorage.removeItem("perpus_is_logged_in");
+          localStorage.removeItem("perpus_user");
+          localStorage.removeItem("perpus_last_login_at");
+          window.location.href = "index.html";
+        });
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+@keyframes masukHalus {
+  0% {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #fdfbf9;
+  color: #111827;
+  min-height: 100vh;
+}
+
+.banner-atas {
+  background: rgba(255, 251, 235, 0.96);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  border-bottom: 3px solid #d97706;
+  position: relative;
+  z-index: 10;
+}
+
+.banner-atas a {
+  display: flex;
+  align-items: center;
+  transition: transform 0.3s ease;
+}
+
+.banner-atas a:hover {
+  transform: scale(1.08);
+}
+
+.banner-atas img {
+  height: 52px;
+  width: auto;
+  object-fit: contain;
+}
+
+.banner-atas h1 {
+  font-size: 1.35rem;
+  color: #7f1d1d;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  font-family: 'Times New Roman', Times, serif;
+}
+
+.wadah-form {
+  max-width: 480px;
+  margin: 36px auto;
+  padding: 0 20px;
+  animation: masukHalus 0.6s ease-out forwards;
+}
+
+.kartu-auth {
+  background-color: #ffffff;
+  border-radius: 18px;
+  padding: 28px 26px;
+  border: 1.5px solid #f5cba7;
+  box-shadow: 0 12px 28px rgba(180, 83, 9, 0.1);
+}
+
+.kartu-auth h2 {
+  font-size: 1.45rem;
+  color: #b91c1c;
+  margin-bottom: 6px;
+}
+
+.subjudul-auth {
+  font-size: 0.9rem;
+  color: #64748b;
+  margin-bottom: 20px;
+}
+
+.grup-input {
+  margin-bottom: 14px;
+}
+
+.grup-input label {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 5px;
+}
+
+.grup-input input {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1.5px solid #cbd5e1;
+  font-size: 0.94rem;
+  background-color: #fffdfb;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.grup-input input:focus {
+  outline: none;
+  border-color: #dc143c;
+  box-shadow: 0 0 0 3px rgba(220, 20, 60, 0.15);
+}
+
+.tombol-utama {
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #b91c1c, #dc143c);
+  color: #ffffff;
+  font-size: 0.96rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.tombol-utama:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(220, 20, 60, 0.28);
+}
+
+.pesan-info {
+  margin-top: 12px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #b91c1c;
+  min-height: 20px;
+}
+
+.tautan-bawah {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 0.88rem;
+  color: #475569;
+}
+
+.tautan-bawah a {
+  color: #dc143c;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.tautan-bawah a:hover {
+  text-decoration: underline;
+}
